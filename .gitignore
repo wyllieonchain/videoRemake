@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+.yarn/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Claude Code local state (user-specific)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/cache/
+.claude/*.db
+
+# Hyperframes render artifacts
+# Keep only final renders; drafts are regeneratable.
+# Pattern matches v1.mp4, v12-morpho.mp4, etc. Anything with *-final.mp4 is kept.
+**/renders/v[0-9]*.mp4
+
+# Path-1 regenerable artifacts (recreate via PROCESS.md steps 2-3)
+**/frames/
+**/source-audio.wav
+**/comparison.mp4
+**/native_f_*.png
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #000;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        color: #FFFFFF;
+      }
+
+      /* Global background — moody blue nebula behind every scene */
+      .bg-image {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        background: url("assets/backgrounds/bg-nebula.png") center/cover no-repeat;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+
+      /* ============ Kinetic type ============ */
+      .ktype {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 180px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: #FFFFFF;
+        white-space: nowrap;
+      }
+      .ktype.big { font-size: 360px; letter-spacing: -0.04em; }
+
+      /* ============ Chain selector ============ */
+      .chain-wrap {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 700px;
+        height: 540px;
+      }
+      .snap { position: absolute; inset: 0; }
+      .chain-row {
+        position: absolute;
+        left: 0; right: 0;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 22px 32px;
+        height: 120px;
+      }
+      .chain-row.r-top    { top: 10px; }
+      .chain-row.r-mid    { top: 210px; }
+      .chain-row.r-bottom { top: 410px; }
+      .chain-row.selected {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        border-radius: 24px;
+      }
+      .chain-row.faded { opacity: 0.35; }
+
+      .ci {
+        width: 76px; height: 76px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      .ci-plasma { background: radial-gradient(circle at 35% 35%, #3a3a3a 0%, #0a0a0a 100%); }
+      .ci-plasma::before {
+        content: ""; position: absolute;
+        width: 48px; height: 48px;
+        border-radius: 50%;
+        background: conic-gradient(from 210deg, #666, #222, #0a0a0a, #444);
+      }
+      .ci-eth { background: #627EEA; }
+      .ci-eth::before {
+        content: ""; position: absolute;
+        width: 0; height: 0;
+        border-left: 18px solid transparent;
+        border-right: 18px solid transparent;
+        border-bottom: 30px solid #fff;
+        top: 14px;
+      }
+      .ci-eth::after {
+        content: ""; position: absolute;
+        width: 0; height: 0;
+        border-left: 18px solid transparent;
+        border-right: 18px solid transparent;
+        border-top: 22px solid rgba(255,255,255,0.75);
+        bottom: 16px;
+      }
+      .ci-base {
+        background: transparent;
+        border: 3px solid #7a7a7a;
+        border-radius: 14px;
+        width: 76px; height: 76px;
+      }
+      .ci-base::before {
+        content: ""; position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 48px; height: 48px;
+        background: #0052FF;
+        border-radius: 6px;
+      }
+      .ci-gensyn { background: transparent; }
+      .ci-world {
+        background: radial-gradient(circle, #1a1a1a 0%, #0a0a0a 100%);
+        border: 2px solid #555;
+      }
+      .ci-world::before {
+        content: ""; position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%) rotate(-20deg);
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        border: 3px solid #888;
+        border-left-color: transparent;
+      }
+
+      .chain-label {
+        font-size: 52px;
+        font-weight: 500;
+        color: #ECECEC;
+        letter-spacing: -0.01em;
+      }
+
+      /* ============ Swap button ============ */
+      .swap-btn {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 540px;
+        height: 130px;
+        background: #5A7BE8;
+        border-radius: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 56px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: -0.01em;
+        box-shadow:
+          0 20px 60px rgba(90, 123, 232, 0.35),
+          inset 0 1px 0 rgba(255,255,255,0.2);
+      }
+      /* Standard OS-style pointer arrow (black fill, thin white outline).
+         Positioned relative to the Swap button centre. */
+      .cursor {
+        position: absolute;
+        top: calc(50% + 8px);
+        left: calc(50% + 50px);
+        width: 28px;
+        height: 36px;
+        pointer-events: none;
+      }
+
+      /* ============ Swapped toast ============ */
+      .toast {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 28px 48px 28px 28px;
+        background: #10131A;
+        border-radius: 999px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      }
+      .check {
+        width: 100px; height: 100px;
+        border-radius: 50%;
+        background: #22C55E;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .toast-text { display: flex; flex-direction: column; gap: 4px; }
+      .toast-title { font-size: 52px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+      .toast-sub   { font-size: 34px; font-weight: 500; color: #9aa0ab; letter-spacing: 0.03em; }
+
+      /* ============ Gensyn pixel mark ============ */
+      .gensyn-mark svg { width: 100%; height: 100%; display: block; }
+
+      .pixel-stage {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 620px; height: 620px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .gensyn-halo {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 620px; height: 620px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(80,80,80,0.55) 0%, rgba(20,20,20,0.25) 55%, transparent 75%);
+      }
+      .pixel-big {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: 420px; height: 420px;
+        transform: translate(-50%, -50%);
+      }
+
+      /* ============ LP Manager UI tilted ============ */
+      .ui-stage {
+        position: absolute;
+        inset: 0;
+        perspective: 2200px;
+        perspective-origin: 50% 40%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Card sized to screenshot intrinsic aspect (2362x946 ~ 2.5:1).
+         1720 × 689 leaves generous canvas margin for the tilted rotation. */
+      .ui-card {
+        position: relative;
+        width: 1720px;
+        height: 689px;
+        transform-origin: 50% 50%;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow:
+          0 60px 140px rgba(0, 0, 0, 0.75),
+          0 0 0 1px rgba(255, 255, 255, 0.05),
+          0 0 120px rgba(90, 123, 232, 0.18);
+        background: #0A0B10;
+      }
+      .ui-card img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Subtle screen-space gloss for depth */
+      .ui-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          115deg,
+          rgba(255, 255, 255, 0.10) 0%,
+          rgba(255, 255, 255, 0.00) 22%,
+          rgba(0, 0, 0, 0.00) 70%,
+          rgba(0, 0, 0, 0.28) 100%
+        );
+      }
+      .ui-topbar {
+        position: absolute;
+        top: 36px; left: 40px; right: 40px;
+        display: flex;
+        align-items: center;
+        gap: 48px;
+        font-size: 32px;
+        color: #d0d3da;
+      }
+      .ui-topbar .logo {
+        display: flex; align-items: center; gap: 14px;
+        font-size: 44px; font-weight: 700; color: #fff;
+      }
+      .ui-topbar .logo img { width: 54px; height: 54px; filter: brightness(0) invert(1); }
+      .ui-nav { display: flex; gap: 52px; font-weight: 500; }
+      .ui-nav span { color: #b0b3ba; }
+      .ui-nav .active { color: #fff; }
+      .ui-user {
+        margin-left: auto;
+        display: flex; align-items: center; gap: 16px;
+        font-size: 28px; color: #c8ccd3;
+      }
+      .ui-user-av {
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #ffb86c, #9b5cff);
+      }
+      .ui-tabs {
+        position: absolute;
+        top: 170px; left: 160px;
+        display: flex; gap: 12px;
+      }
+      .ui-tab {
+        padding: 14px 36px;
+        border-radius: 999px;
+        font-size: 30px;
+        font-weight: 600;
+        color: #aab;
+      }
+      .ui-tab.sel { background: #1E3B8A; color: #fff; }
+      .ui-filters {
+        position: absolute;
+        top: 270px; left: 160px;
+        display: flex; gap: 14px;
+        font-size: 24px;
+        color: #c8ccd3;
+      }
+      .ui-pill {
+        padding: 12px 22px;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 12px;
+        background: rgba(255,255,255,0.02);
+      }
+      .ui-vault-card {
+        position: absolute;
+        top: 360px; left: 160px;
+        width: 680px;
+        padding: 32px 36px;
+        background: rgba(15, 18, 28, 0.85);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 20px;
+      }
+      .vault-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+      .vault-head .d {
+        width: 40px; height: 40px; border-radius: 50%;
+        background: #627EEA;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 22px; color: #fff; font-weight: 700;
+      }
+      .vault-title { font-size: 32px; font-weight: 600; color: #fff; }
+      .v2 {
+        display: inline-block; margin-left: 8px; padding: 4px 10px;
+        background: #2A3A6B; color: #8aa4ff; font-size: 20px;
+        border-radius: 6px; font-weight: 700;
+      }
+      .on-gensyn { font-size: 24px; color: #888; margin-bottom: 22px; }
+      .on-gensyn .tag { color: #c8ccd3; }
+      .vault-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 10px 28px;
+        font-size: 24px;
+      }
+      .vs-k { color: #888; }
+      .vs-v { color: #fff; font-weight: 600; text-align: right; }
+      .apy {
+        position: absolute; top: 44px; right: 44px; text-align: right;
+      }
+      .apy-v { font-size: 44px; color: #22C55E; font-weight: 700; }
+      .apy-l { font-size: 22px; color: #888; }
+
+      /* ============ gensyn lockup ============ */
+      .gensyn-lockup {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 36px;
+      }
+      .g-mark-box { width: 130px; height: 130px; }
+      .gensyn-word {
+        font-family: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
+        font-size: 140px;
+        font-weight: 400;
+        color: #FFFFFF;
+        letter-spacing: -0.01em;
+        line-height: 1;
+      }
+
+      /* ============ oku lockup ============
+         Clean white-on-transparent wordmark (2000×2000 square with padding).
+         We size to 1100px wide and let the intrinsic aspect produce a square
+         container — transparent padding is invisible over the nebula bg. */
+      .oku-lockup {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 1100px;
+      }
+      .oku-lockup img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      /* ============ oku.trade typing ============ */
+      .okutrade {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 140px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        color: #fff;
+        line-height: 1;
+      }
+      .ot-c { opacity: 0; }
+      .caret {
+        display: inline-block;
+        width: 5px;
+        height: 120px;
+        background: #fff;
+        margin-left: 8px;
+        vertical-align: -12px;
+      }
+
+      .final-fade {
+        position: absolute;
+        inset: 0;
+        background: #050505;
+        opacity: 0;
+        z-index: 999;
+      }
+
+      /* ============ Morpho × XDC overlap reveal (replaces pixel-gensyn zoom) ============ */
+      .morpho-stage {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 820px; height: 560px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .morpho-halo {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 820px; height: 820px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(51, 112, 233, 0.48) 0%, rgba(51, 112, 233, 0.16) 45%, transparent 70%);
+        filter: blur(8px);
+      }
+      .overlap-pair {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 820px; height: 460px;
+      }
+      .overlap-pair .coin {
+        position: absolute;
+        top: 50%;
+        width: 440px;
+        height: 440px;
+        transform: translateY(-50%);
+        border-radius: 50%;
+        overflow: hidden;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .overlap-pair .coin img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .overlap-pair .coin-morpho { left: 30px;  z-index: 2; }
+      .overlap-pair .coin-xdc    { right: 30px; z-index: 1; }
+      /* Overlap zone: morpho at left:30 (ends at left:470), xdc at right:30
+         (i.e. starts at left: 820-30-440 = 350). Overlap = 350..470 = 120px. */
+
+      /* ============ "with Morpho" inline icon+text ============ */
+      .with-morpho {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 36px;
+        font-size: 180px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        color: #FFFFFF;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .with-morpho .m-icon {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .with-morpho .m-icon img { width: 100%; height: 100%; display: block; }
+
+      /* ============ Morpho + XDC closing lockup (replaces gensyn wordmark) ============
+         Two coins slightly overlapping, with "Morpho on XDC" caption below. */
+      .pair-lockup {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 52px;
+      }
+      .pair-lockup .icons {
+        position: relative;
+        width: 520px;
+        height: 260px;
+      }
+      .pair-lockup .icon-circle {
+        position: absolute;
+        top: 50%;
+        width: 260px;
+        height: 260px;
+        transform: translateY(-50%);
+        border-radius: 50%;
+        overflow: hidden;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      }
+      .pair-lockup .icon-circle img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+      }
+      .pair-lockup .icon-morpho { left: 0;   z-index: 2; }
+      .pair-lockup .icon-xdc    { right: 0;  z-index: 1; }
+      /* Overlap: morpho at left:0 ends at 260. xdc at right:0 (starts at 260).
+         Tuned via container width 520px = 260+260 exactly (no overlap yet);
+         we'll shift via transform in the JS to create a ~70px overlap. */
+      .pair-lockup .caption {
+        font-size: 96px;
+        font-weight: 500;
+        color: #FFFFFF;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="25.2"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Global background — sits under every scene -->
+      <div class="bg-image"></div>
+
+      <!-- Music bed — clipped to root 25.2s (file is 28.62s, gets trimmed).
+           Fade-out on the trailing edge kills the hard cut. -->
+      <audio
+        id="aud"
+        class="clip"
+        data-start="0"
+        data-duration="25.2"
+        data-track-index="9"
+        data-volume="1"
+        data-audio-fade-out="0.8"
+        src="music.m4a"
+      ></audio>
+
+      <!-- CHUNK 1: chain selector (0 - 2.2s) — sub-composition -->
+      <div class="clip"
+           data-composition-id="chunk-1-chain-selector"
+           data-composition-src="compositions/chunk-1-chain-selector.html"
+           data-start="0"
+           data-duration="2.2"
+           data-track-index="0"
+           style="z-index: 1"></div>
+
+      <!-- CHUNK 2: "The wait is over" + "Gensyn is live" (2.0 - 5.9s) — sub-composition -->
+      <div class="clip"
+           data-composition-id="chunk-2-wait-live"
+           data-composition-src="compositions/chunk-2-wait-live.html"
+           data-start="2.0"
+           data-duration="3.9"
+           data-track-index="1"
+           style="z-index: 2"></div>
+
+      <!-- 4. Morpho × XDC overlap reveal (5.9 - 8.5s) — chunk-2 just said
+           "Morpho is live on XDC", now we slam both logos up, slightly
+           overlapping, with a blue Morpho halo behind them. -->
+      <div class="scene clip" id="s-morpho-zoom" data-start="5.9" data-duration="2.6" data-track-index="0" style="z-index: 4">
+        <div class="morpho-stage">
+          <div class="morpho-halo" id="morpho-halo"></div>
+          <div class="overlap-pair" id="overlap-pair">
+            <div class="coin coin-xdc"    id="coin-xdc"><img src="assets/chains/xdc.png" alt="XDC"/></div>
+            <div class="coin coin-morpho" id="coin-morpho"><img src="assets/protocols/morpho.png" alt="Morpho"/></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. earn (8.7 - 9.3s) — kinetic text sequence begins -->
+      <div class="scene clip" id="s-earn" data-start="8.7" data-duration="0.6" data-track-index="1" style="z-index: 5">
+        <div class="ktype big">earn</div>
+      </div>
+
+      <!-- 6. and (9.3 - 9.9s) -->
+      <div class="scene clip" id="s-and" data-start="9.3" data-duration="0.6" data-track-index="0" style="z-index: 6">
+        <div class="ktype big">and</div>
+      </div>
+
+      <!-- 7. borrow (9.9 - 10.6s) -->
+      <div class="scene clip" id="s-borrow" data-start="9.9" data-duration="0.7" data-track-index="1" style="z-index: 7">
+        <div class="ktype big">borrow</div>
+      </div>
+
+      <!-- 8. "with Morpho" lockup (10.7 - 12.5s) — morpho icon + word, brand payoff -->
+      <div class="scene clip" id="s-with-morpho" data-start="10.7" data-duration="1.8" data-track-index="0" style="z-index: 8">
+        <div class="with-morpho" id="with-morpho">
+          <div class="m-icon" id="wm-icon"><img src="assets/protocols/morpho.png" alt="Morpho"/></div>
+          <span class="m-text" id="wm-text">with Morpho</span>
+        </div>
+      </div>
+
+      <!-- 9. Morpho Earn UI tilted (12.5 - 16.5s) — 4s hero showcase of the vault list -->
+      <div class="scene clip" id="s-lp" data-start="12.5" data-duration="4.0" data-track-index="1" style="z-index: 9">
+        <div class="ui-stage">
+          <div class="ui-card" id="lp-card">
+            <img src="assets/ui-screens/morpho-earn.png" alt="Morpho Earn"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. Morpho + XDC closing lockup (16.5 - 20.0s) — overlapping coins
+           with "Morpho on XDC" caption. -->
+      <div class="scene clip" id="s-xdc-morpho" data-start="16.5" data-duration="3.5" data-track-index="0" style="z-index: 10">
+        <div class="pair-lockup" id="pair-lockup">
+          <div class="icons">
+            <div class="icon-circle icon-morpho" id="pl-morpho"><img src="assets/protocols/morpho.png" alt="Morpho"/></div>
+            <div class="icon-circle icon-xdc"    id="pl-xdc"><img src="assets/chains/xdc.png" alt="XDC"/></div>
+          </div>
+          <div class="caption" id="pl-caption">Morpho on XDC</div>
+        </div>
+      </div>
+
+      <!-- 14. oku lockup (20.0 - 21.6s) — clean white-on-transparent wordmark -->
+      <div class="scene clip" id="s-oku" data-start="20.0" data-duration="1.6" data-track-index="1" style="z-index: 14">
+        <div class="oku-lockup" id="oku-lockup">
+          <img src="assets/oku/oku-wordmark-white.png" alt="oku"/>
+        </div>
+      </div>
+
+      <!-- 15. oku.trade typing (21.7 - 25.2s) -->
+      <div class="scene clip" id="s-okutrade" data-start="21.7" data-duration="3.5" data-track-index="0" style="z-index: 15">
+        <div class="okutrade" id="okutrade">
+          <span class="ot-c" id="ot-c0">o</span><span class="ot-c" id="ot-c1">k</span><span class="ot-c" id="ot-c2">u</span><span class="ot-c" id="ot-c3">.</span><span class="ot-c" id="ot-c4">t</span><span class="ot-c" id="ot-c5">r</span><span class="ot-c" id="ot-c6">a</span><span class="ot-c" id="ot-c7">d</span><span class="ot-c" id="ot-c8">e</span><span class="caret" id="ot-caret"></span>
+        </div>
+      </div>
+
+      <!-- Final fade to black -->
+      <div class="final-fade" id="final-fade"></div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* Chunks 1 & 2 (0.0 → 5.9s) are external sub-compositions:
+         compositions/chunk-1-chain-selector.html   (XDC chain lands in selector)
+         compositions/chunk-2-wait-live.html        ("The wait is over / Morpho is live")
+         Their timelines auto-nest at their declared data-start. No root tweens here. */
+
+      /* 4. Morpho × XDC overlap reveal (5.9-8.5s) — coins sit at their final
+         overlapped position from frame 1 and resolve into focus: blur(60px) +
+         opacity 0 → blur(0) + opacity 1, with a subtle 8px downward settle.
+         Halo kept very dim so the nebula bg does the lighting. */
+      tl.set("#morpho-halo", { opacity: 0 }, 5.9);
+      tl.set("#coin-morpho", { filter: "blur(60px)", y: -8, opacity: 0 }, 5.9);
+      tl.set("#coin-xdc",    { filter: "blur(60px)", y: -8, opacity: 0 }, 5.9);
+
+      tl.to("#coin-morpho", { filter: "blur(0px)", y: 0, opacity: 1, duration: 1.1, ease: "power2.out" }, 6.05);
+      tl.to("#coin-xdc",    { filter: "blur(0px)", y: 0, opacity: 1, duration: 1.1, ease: "power2.out" }, 6.15);
+      /* A whisper of halo — 20% max, slow fade so it doesn't compete with the bg */
+      tl.to("#morpho-halo", { opacity: 0.20, duration: 1.3, ease: "sine.inOut" }, 6.20);
+      /* Quiet exit — no breathing/pulsing; just a clean fade before "earn" lands */
+      tl.to("#s-morpho-zoom", { opacity: 0, duration: 0.35, ease: "power2.in" }, 8.15);
+
+      /* 5-7. earn / and / borrow — kinetic flashes */
+      tl.from("#s-earn .ktype",   { scale: 0.9, opacity: 0, duration: 0.22, ease: "back.out(1.8)" }, 8.72);
+      tl.from("#s-and .ktype",    { scale: 0.9, opacity: 0, duration: 0.22, ease: "back.out(1.7)" }, 9.32);
+      tl.from("#s-borrow .ktype", { scale: 0.9, opacity: 0, duration: 0.22, ease: "back.out(1.7)" }, 9.92);
+
+      /* 8. "with Morpho" lockup (10.7-12.5s) — composed reveal: both icon
+         and text materialize at final position. Icon does a soft blur-to-
+         focus; text does a gentle fade with 6px upward settle. No rotation,
+         no sliding entrance. */
+      tl.from("#wm-icon", { filter: "blur(24px)", scale: 0.9, opacity: 0, duration: 0.75, ease: "power2.out" }, 10.80);
+      tl.from("#wm-text", { y: 12, opacity: 0, duration: 0.75, ease: "power2.out" }, 11.00);
+
+      /* 9. Morpho Earn UI (12.5-16.5s) — 3D swoop in, 4s drift through the vault list */
+      tl.set("#lp-card", {
+        rotationX: 40, rotationY: -50, rotationZ: 20,
+        scale: 0.6, opacity: 0,
+        transformOrigin: "50% 45%"
+      }, 12.5);
+      tl.to("#lp-card", {
+        rotationX: 14, rotationY: -18, rotationZ: 6,
+        scale: 1.05, opacity: 1,
+        duration: 0.8, ease: "power3.out"
+      }, 12.55);
+      /* Drift — tilt relaxes, card grows slightly, simulates browsing */
+      tl.to("#lp-card", {
+        rotationX: 8, rotationY: -10, rotationZ: 2,
+        scale: 1.16,
+        duration: 2.6, ease: "sine.inOut"
+      }, 13.45);
+      /* Exit: quick tilt-out as the brand lockup begins */
+      tl.to("#lp-card", {
+        opacity: 0, scale: 1.22,
+        duration: 0.4, ease: "power2.in"
+      }, 16.1);
+
+      /* 10. Morpho + XDC overlapped closing lockup (16.5-20.0s) — brand payoff.
+         Coins sit at their final overlapped positions (x: 70 and -70) from
+         frame 1; they resolve into focus with a blur-to-sharp fade. No
+         horizontal sweep, no back.out bounce — the moment earns gravity
+         rather than energy. */
+      tl.fromTo("#pl-morpho",
+        { x: 70, filter: "blur(50px)", scale: 0.94, opacity: 0 },
+        { x: 70, filter: "blur(0px)",  scale: 1,    opacity: 1, duration: 1.1, ease: "power2.out" },
+      16.55);
+      tl.fromTo("#pl-xdc",
+        { x: -70, filter: "blur(50px)", scale: 0.94, opacity: 0 },
+        { x: -70, filter: "blur(0px)",  scale: 1,    opacity: 1, duration: 1.1, ease: "power2.out" },
+      16.70);
+      /* Caption: gentle upward settle, no expo.out snap */
+      tl.from("#pl-caption", { y: 18, opacity: 0, duration: 0.8, ease: "power2.out" }, 17.40);
+
+      /* 14. oku lockup (20.0-21.6s) — full wordmark scale-in, then subtle breathing */
+      tl.from("#oku-lockup", { scale: 0.86, opacity: 0, duration: 0.65, ease: "back.out(1.6)" }, 20.05);
+      tl.to("#oku-lockup", { scale: 1.03, duration: 0.9, ease: "sine.inOut" }, 20.70);
+
+      /* 15. oku.trade typing (21.7-25.2s) */
+      for (let i = 0; i < 9; i++) {
+        tl.set(`#ot-c${i}`, { opacity: 1 }, 21.80 + i * 0.11);
+      }
+      tl.to("#ot-caret", { opacity: 0, duration: 0.3, yoyo: true, repeat: 4 }, 22.90);
+
+      /* Final fade */
+      tl.to("#final-fade", { opacity: 1, duration: 0.5, ease: "power2.in" }, 24.7);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

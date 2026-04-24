@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #090909;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        color: #F8D4D0;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+
+      /* ============ Kinetic type ============ */
+      .ktype {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 180px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        color: #F8D4D0;
+        white-space: nowrap;
+      }
+      .ktype.big { font-size: 360px; letter-spacing: -0.04em; }
+
+      /* ============ Chain selector ============ */
+      .chain-wrap {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 700px;
+        height: 540px;
+      }
+      .snap { position: absolute; inset: 0; }
+      .chain-row {
+        position: absolute;
+        left: 0; right: 0;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 22px 32px;
+        height: 120px;
+      }
+      .chain-row.r-top    { top: 10px; }
+      .chain-row.r-mid    { top: 210px; }
+      .chain-row.r-bottom { top: 410px; }
+      .chain-row.selected {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        border-radius: 24px;
+      }
+      .chain-row.faded { opacity: 0.35; }
+
+      .ci {
+        width: 76px; height: 76px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      .ci-plasma { background: radial-gradient(circle at 35% 35%, #3a3a3a 0%, #0a0a0a 100%); }
+      .ci-plasma::before {
+        content: ""; position: absolute;
+        width: 48px; height: 48px;
+        border-radius: 50%;
+        background: conic-gradient(from 210deg, #666, #222, #0a0a0a, #444);
+      }
+      .ci-eth { background: #627EEA; }
+      .ci-eth::before {
+        content: ""; position: absolute;
+        width: 0; height: 0;
+        border-left: 18px solid transparent;
+        border-right: 18px solid transparent;
+        border-bottom: 30px solid #fff;
+        top: 14px;
+      }
+      .ci-eth::after {
+        content: ""; position: absolute;
+        width: 0; height: 0;
+        border-left: 18px solid transparent;
+        border-right: 18px solid transparent;
+        border-top: 22px solid rgba(255,255,255,0.75);
+        bottom: 16px;
+      }
+      .ci-base {
+        background: transparent;
+        border: 3px solid #7a7a7a;
+        border-radius: 14px;
+        width: 76px; height: 76px;
+      }
+      .ci-base::before {
+        content: ""; position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 48px; height: 48px;
+        background: #0052FF;
+        border-radius: 6px;
+      }
+      .ci-gensyn { background: transparent; }
+      .ci-world {
+        background: radial-gradient(circle, #1a1a1a 0%, #0a0a0a 100%);
+        border: 2px solid #555;
+      }
+      .ci-world::before {
+        content: ""; position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%) rotate(-20deg);
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        border: 3px solid #888;
+        border-left-color: transparent;
+      }
+
+      .chain-label {
+        font-size: 52px;
+        font-weight: 500;
+        color: #ECECEC;
+        letter-spacing: -0.01em;
+      }
+
+      /* ============ Swap button ============ */
+      .swap-btn {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 540px;
+        height: 130px;
+        background: #5A7BE8;
+        border-radius: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 56px;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: -0.01em;
+        box-shadow:
+          0 20px 60px rgba(90, 123, 232, 0.35),
+          inset 0 1px 0 rgba(255,255,255,0.2);
+      }
+      /* Standard OS-style pointer arrow (black fill, thin white outline).
+         Positioned relative to the Swap button centre. */
+      .cursor {
+        position: absolute;
+        top: calc(50% + 8px);
+        left: calc(50% + 50px);
+        width: 28px;
+        height: 36px;
+        pointer-events: none;
+      }
+
+      /* ============ Swapped toast ============ */
+      .toast {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 28px 48px 28px 28px;
+        background: #10131A;
+        border-radius: 999px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      }
+      .check {
+        width: 100px; height: 100px;
+        border-radius: 50%;
+        background: #22C55E;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .toast-text { display: flex; flex-direction: column; gap: 4px; }
+      .toast-title { font-size: 52px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+      .toast-sub   { font-size: 34px; font-weight: 500; color: #9aa0ab; letter-spacing: 0.03em; }
+
+      /* ============ Gensyn pixel mark ============ */
+      .gensyn-mark svg { width: 100%; height: 100%; display: block; }
+
+      .pixel-stage {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 620px; height: 620px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .gensyn-halo {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 620px; height: 620px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(80,80,80,0.55) 0%, rgba(20,20,20,0.25) 55%, transparent 75%);
+      }
+      .pixel-big {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: 420px; height: 420px;
+        transform: translate(-50%, -50%);
+      }
+
+      /* ============ LP Manager UI tilted ============ */
+      .ui-stage {
+        position: absolute;
+        inset: 0;
+        perspective: 2200px;
+        perspective-origin: 50% 40%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      /* Card sized to screenshot intrinsic aspect (2362x946 ~ 2.5:1).
+         1720 × 689 leaves generous canvas margin for the tilted rotation. */
+      .ui-card {
+        position: relative;
+        width: 1720px;
+        height: 689px;
+        transform-origin: 50% 50%;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow:
+          0 60px 140px rgba(0, 0, 0, 0.75),
+          0 0 0 1px rgba(255, 255, 255, 0.05),
+          0 0 120px rgba(90, 123, 232, 0.18);
+        background: #0A0B10;
+      }
+      .ui-card img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      /* Subtle screen-space gloss for depth */
+      .ui-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          115deg,
+          rgba(255, 255, 255, 0.10) 0%,
+          rgba(255, 255, 255, 0.00) 22%,
+          rgba(0, 0, 0, 0.00) 70%,
+          rgba(0, 0, 0, 0.28) 100%
+        );
+      }
+      .ui-topbar {
+        position: absolute;
+        top: 36px; left: 40px; right: 40px;
+        display: flex;
+        align-items: center;
+        gap: 48px;
+        font-size: 32px;
+        color: #d0d3da;
+      }
+      .ui-topbar .logo {
+        display: flex; align-items: center; gap: 14px;
+        font-size: 44px; font-weight: 700; color: #fff;
+      }
+      .ui-topbar .logo img { width: 54px; height: 54px; filter: brightness(0) invert(1); }
+      .ui-nav { display: flex; gap: 52px; font-weight: 500; }
+      .ui-nav span { color: #b0b3ba; }
+      .ui-nav .active { color: #fff; }
+      .ui-user {
+        margin-left: auto;
+        display: flex; align-items: center; gap: 16px;
+        font-size: 28px; color: #c8ccd3;
+      }
+      .ui-user-av {
+        width: 44px; height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #ffb86c, #9b5cff);
+      }
+      .ui-tabs {
+        position: absolute;
+        top: 170px; left: 160px;
+        display: flex; gap: 12px;
+      }
+      .ui-tab {
+        padding: 14px 36px;
+        border-radius: 999px;
+        font-size: 30px;
+        font-weight: 600;
+        color: #aab;
+      }
+      .ui-tab.sel { background: #1E3B8A; color: #fff; }
+      .ui-filters {
+        position: absolute;
+        top: 270px; left: 160px;
+        display: flex; gap: 14px;
+        font-size: 24px;
+        color: #c8ccd3;
+      }
+      .ui-pill {
+        padding: 12px 22px;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 12px;
+        background: rgba(255,255,255,0.02);
+      }
+      .ui-vault-card {
+        position: absolute;
+        top: 360px; left: 160px;
+        width: 680px;
+        padding: 32px 36px;
+        background: rgba(15, 18, 28, 0.85);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 20px;
+      }
+      .vault-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+      .vault-head .d {
+        width: 40px; height: 40px; border-radius: 50%;
+        background: #627EEA;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 22px; color: #fff; font-weight: 700;
+      }
+      .vault-title { font-size: 32px; font-weight: 600; color: #fff; }
+      .v2 {
+        display: inline-block; margin-left: 8px; padding: 4px 10px;
+        background: #2A3A6B; color: #8aa4ff; font-size: 20px;
+        border-radius: 6px; font-weight: 700;
+      }
+      .on-gensyn { font-size: 24px; color: #888; margin-bottom: 22px; }
+      .on-gensyn .tag { color: #c8ccd3; }
+      .vault-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 10px 28px;
+        font-size: 24px;
+      }
+      .vs-k { color: #888; }
+      .vs-v { color: #fff; font-weight: 600; text-align: right; }
+      .apy {
+        position: absolute; top: 44px; right: 44px; text-align: right;
+      }
+      .apy-v { font-size: 44px; color: #22C55E; font-weight: 700; }
+      .apy-l { font-size: 22px; color: #888; }
+
+      /* ============ gensyn lockup ============ */
+      .gensyn-lockup {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        align-items: center;
+        gap: 36px;
+      }
+      .g-mark-box { width: 130px; height: 130px; }
+      .gensyn-word {
+        font-family: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
+        font-size: 140px;
+        font-weight: 400;
+        color: #F6D4C6;
+        letter-spacing: -0.01em;
+        line-height: 1;
+      }
+
+      /* ============ oku lockup ============
+         Uses the user-provided dual-variant PNG (oku-wordmark.png).
+         Image is 3234 × 2219, with two horizontal lockups stacked vertically:
+           - top half   (dark-on-white)
+           - bottom half (white-on-dark) ← this is what we want for bg #090909
+         We render the full image at a CSS size of 1100 × 755, then crop to
+         just the bottom 378px tall by placing it in an overflow:hidden box
+         and shifting background-position up by half the full image height. */
+      .oku-lockup {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 1100px;
+        height: 378px;
+        overflow: hidden;
+      }
+      .oku-lockup .wordmark {
+        position: absolute;
+        left: 0;
+        top: -377px; /* shift up by half image height so only bottom variant is visible */
+        width: 1100px;
+        height: 755px; /* 1100 * (2219/3234) */
+        background: url("assets/oku/oku_logo_vertical-legacy.png") no-repeat;
+        background-size: 1100px 755px;
+        background-position: 0 0;
+      }
+
+      /* ============ oku.trade typing ============ */
+      .okutrade {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 140px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        color: #fff;
+        line-height: 1;
+      }
+      .ot-c { opacity: 0; }
+      .caret {
+        display: inline-block;
+        width: 5px;
+        height: 120px;
+        background: #fff;
+        margin-left: 8px;
+        vertical-align: -12px;
+      }
+
+      .final-fade {
+        position: absolute;
+        inset: 0;
+        background: #050505;
+        opacity: 0;
+        z-index: 999;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="28.62"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Audio -->
+      <audio
+        id="aud"
+        class="clip"
+        data-start="0"
+        data-duration="28.62"
+        data-track-index="9"
+        data-volume="1"
+        src="source-audio.m4a"
+      ></audio>
+
+      <!-- CHUNK 1: chain selector (0 - 2.2s) — sub-composition -->
+      <div class="clip"
+           data-composition-id="chunk-1-chain-selector"
+           data-composition-src="compositions/chunk-1-chain-selector.html"
+           data-start="0"
+           data-duration="2.2"
+           data-track-index="0"
+           style="z-index: 1"></div>
+
+      <!-- CHUNK 2: "The wait is over" + "Gensyn is live" (2.0 - 5.9s) — sub-composition -->
+      <div class="clip"
+           data-composition-id="chunk-2-wait-live"
+           data-composition-src="compositions/chunk-2-wait-live.html"
+           data-start="2.0"
+           data-duration="3.9"
+           data-track-index="1"
+           style="z-index: 2"></div>
+
+      <!-- 4. trade (5.9 - 6.5s) — first in the "trade any token" phrase sequence -->
+      <div class="scene clip" id="s-trade" data-start="5.9" data-duration="0.6" data-track-index="0" style="z-index: 4">
+        <div class="ktype big">trade</div>
+      </div>
+
+      <!-- 5. any (6.5 - 7.5s) -->
+      <div class="scene clip" id="s-any" data-start="6.5" data-duration="1.0" data-track-index="1" style="z-index: 5">
+        <div class="ktype big">any</div>
+      </div>
+
+      <!-- 6. token (7.5 - 8.3s) -->
+      <div class="scene clip" id="s-token" data-start="7.5" data-duration="0.8" data-track-index="0" style="z-index: 6">
+        <div class="ktype big">token</div>
+      </div>
+
+      <!-- 7. Swap button (8.3 - 11.0s) — SHIFTED 1.7s EARLIER to match source -->
+      <div class="scene clip" id="s-swap" data-start="8.3" data-duration="2.7" data-track-index="1" style="z-index: 7">
+        <div class="swap-btn" id="swap-btn">Swap</div>
+        <div class="cursor" id="swap-cursor">
+          <svg viewBox="0 0 28 36" width="28" height="36" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 1 L2 26 L9 20 L13 30 L17 28 L13 19 L21 19 Z"
+                  fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 8. Swapped toast (11.0 - 13.0s) — extended to 2.0s to match source hold -->
+      <div class="scene clip" id="s-swapped" data-start="11.0" data-duration="2.0" data-track-index="0" style="z-index: 8">
+        <div class="toast" id="swapped-toast">
+          <div class="check">
+            <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="5 12 10 17 19 7"/>
+            </svg>
+          </div>
+          <div class="toast-text">
+            <div class="toast-title">Swapped</div>
+            <div class="toast-sub">USDC → AI</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. Pixel gensyn mark zoom (13.0 - 15.3s) — ends before uniswap text to avoid overlap -->
+      <div class="scene clip" id="s-pixel" data-start="13.0" data-duration="2.3" data-track-index="1" style="z-index: 9">
+        <div class="pixel-stage">
+          <div class="gensyn-halo" id="pixel-halo"></div>
+          <div class="gensyn-mark pixel-big" id="pixel-mark">
+            <svg viewBox="0 0 100 100" shape-rendering="crispEdges">
+              <g fill="#F6D4C6">
+                <rect x="45" y="18" width="10" height="8"/>
+                <rect x="37" y="26" width="26" height="6"/>
+                <rect x="28" y="32" width="10" height="8"/>
+                <rect x="62" y="32" width="10" height="8"/>
+                <rect x="20" y="40" width="10" height="20"/>
+                <rect x="70" y="40" width="10" height="20"/>
+                <rect x="28" y="60" width="10" height="8"/>
+                <rect x="62" y="60" width="10" height="8"/>
+                <rect x="37" y="68" width="26" height="6"/>
+                <rect x="45" y="74" width="10" height="8"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. access Uniswap v3 pools (15.4 - 17.0s) — starts right as pixel ends.
+           Font-size shrunk from default 180px to 140px so the 23-char phrase fits
+           within the 1920px canvas (matches source width ~1640px). -->
+      <div class="scene clip" id="s-uniswap" data-start="15.4" data-duration="1.6" data-track-index="0" style="z-index: 10">
+        <div class="ktype" id="uniswap-text" style="font-size: 140px; clip-path: inset(0% 0% 0% 0%); -webkit-clip-path: inset(0% 0% 0% 0%);">access Uniswap v3 pools</div>
+      </div>
+
+      <!-- 11. earn (17.1 - 17.5s) -->
+      <div class="scene clip" id="s-earn" data-start="17.1" data-duration="0.4" data-track-index="1" style="z-index: 11">
+        <div class="ktype big">earn</div>
+      </div>
+
+      <!-- 11b. and (17.5 - 18.0s) -->
+      <div class="scene clip" id="s-and" data-start="17.5" data-duration="0.5" data-track-index="0" style="z-index: 11">
+        <div class="ktype big">and</div>
+      </div>
+
+      <!-- 11c. borrow with Morpho (18.0 - 18.6s) — NEW: full phrase, regular ktype size -->
+      <div class="scene clip" id="s-borrow" data-start="18.0" data-duration="0.6" data-track-index="1" style="z-index: 11">
+        <div class="ktype">borrow with Morpho</div>
+      </div>
+
+      <!-- 12. Morpho Earn UI tilted (18.9 - 22.0s) — real screenshot -->
+      <div class="scene clip" id="s-lp" data-start="18.9" data-duration="3.1" data-track-index="0" style="z-index: 12">
+        <div class="ui-stage">
+          <div class="ui-card" id="lp-card">
+            <img src="assets/ui-screens/morpho-earn-single-vault.png" alt="Morpho Earn"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- 13. gensyn wordmark (22.0 - 23.8s) -->
+      <div class="scene clip" id="s-gensyn" data-start="22.0" data-duration="1.8" data-track-index="0" style="z-index: 13">
+        <div class="gensyn-lockup">
+          <div class="gensyn-mark g-mark-box" id="g-mark">
+            <svg viewBox="0 0 100 100" shape-rendering="crispEdges">
+              <g fill="#F6D4C6">
+                <rect x="45" y="18" width="10" height="8"/>
+                <rect x="37" y="26" width="26" height="6"/>
+                <rect x="28" y="32" width="10" height="8"/>
+                <rect x="62" y="32" width="10" height="8"/>
+                <rect x="20" y="40" width="10" height="20"/>
+                <rect x="70" y="40" width="10" height="20"/>
+                <rect x="28" y="60" width="10" height="8"/>
+                <rect x="62" y="60" width="10" height="8"/>
+                <rect x="37" y="68" width="26" height="6"/>
+                <rect x="45" y="74" width="10" height="8"/>
+              </g>
+            </svg>
+          </div>
+          <div class="gensyn-word" id="g-word">gensyn</div>
+        </div>
+      </div>
+
+      <!-- 14. oku lockup (23.8 - 25.4s) — uses the user-provided vertical wordmark PNG -->
+      <div class="scene clip" id="s-oku" data-start="23.8" data-duration="1.6" data-track-index="1" style="z-index: 14">
+        <div class="oku-lockup" id="oku-lockup">
+          <div class="wordmark" id="oku-wordmark"></div>
+        </div>
+      </div>
+
+      <!-- 15. oku.trade typing (25.5 - 28.62s) -->
+      <div class="scene clip" id="s-okutrade" data-start="25.5" data-duration="3.12" data-track-index="0" style="z-index: 15">
+        <div class="okutrade" id="okutrade">
+          <span class="ot-c" id="ot-c0">o</span><span class="ot-c" id="ot-c1">k</span><span class="ot-c" id="ot-c2">u</span><span class="ot-c" id="ot-c3">.</span><span class="ot-c" id="ot-c4">t</span><span class="ot-c" id="ot-c5">r</span><span class="ot-c" id="ot-c6">a</span><span class="ot-c" id="ot-c7">d</span><span class="ot-c" id="ot-c8">e</span><span class="caret" id="ot-caret"></span>
+        </div>
+      </div>
+
+      <!-- Final fade to black -->
+      <div class="final-fade" id="final-fade"></div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      /* Chunks 1 & 2 (0.0 → 7.2s) are now external sub-compositions:
+         compositions/chunk-1-chain-selector.html
+         compositions/chunk-2-wait-live.html
+         Their timelines auto-nest at their declared data-start. No root tweens here. */
+
+      /* 4-6. any / token / trade flashes */
+      /* Word flash sequence — source order is "trade any token" */
+      tl.from("#s-trade .ktype", { scale: 0.9, opacity: 0, duration: 0.22, ease: "back.out(1.8)" }, 5.93);
+      tl.from("#s-any .ktype", { scale: 0.9, opacity: 0, duration: 0.22, ease: "back.out(1.7)" }, 6.53);
+      tl.from("#s-token .ktype", { scale: 0.9, opacity: 0, duration: 0.22, ease: "back.out(1.6)" }, 7.53);
+
+      /* 7. Swap button (8.3-11.0s) — shifted 1.7s earlier, hold + press at 10.5 */
+      tl.from("#swap-btn", { y: 40, opacity: 0, scale: 0.92, duration: 0.38, ease: "back.out(1.5)" }, 8.35);
+      /* Cursor: subtle pop-in shortly after the button lands, then stays visible
+         through the hover → press sequence. Before this tween fires, GSAP's
+         immediateRender holds the cursor at its "from" state — so the tween
+         must start close to the button entrance or the cursor stays invisible. */
+      tl.from("#swap-cursor", { opacity: 0, scale: 0.6, duration: 0.25, ease: "back.out(1.7)" }, 8.50);
+      /* Press animation ~10.5s (was 10.92) */
+      tl.to("#swap-btn", { backgroundColor: "#2F3E80", scale: 0.97, duration: 0.12, ease: "power2.in" }, 10.50);
+      tl.to("#swap-btn", { scale: 1, duration: 0.22, ease: "power2.out" }, 10.65);
+
+      /* 8. Swapped toast (11.0-13.0s) */
+      tl.from("#swapped-toast", { y: 40, scale: 0.9, opacity: 0, duration: 0.42, ease: "back.out(1.7)" }, 11.05);
+      tl.from("#swapped-toast .check", { scale: 0, rotation: -30, duration: 0.5, ease: "back.out(2)" }, 11.15);
+
+      /* 9. Pixel zoom (13.0-15.3s) — shortened to leave room for uniswap text */
+      tl.set("#pixel-mark", { scale: 0.05, opacity: 0 }, 13.0);
+      tl.set("#pixel-halo", { scale: 0.2, opacity: 0 }, 13.0);
+      tl.to("#pixel-halo", { scale: 0.55, opacity: 0.5, duration: 0.45, ease: "power2.out" }, 13.05);
+      tl.to("#pixel-mark", { scale: 0.18, opacity: 1, duration: 0.3, ease: "power2.out" }, 13.22);
+      tl.to("#pixel-mark", { scaleY: 1.5, scaleX: 0.22, duration: 0.22, ease: "power2.in" }, 13.48);
+      tl.to("#pixel-mark", { scale: 1, duration: 0.5, ease: "back.out(1.5)" }, 13.70);
+      tl.to("#pixel-halo", { scale: 1, opacity: 1, duration: 0.5, ease: "power2.out" }, 13.75);
+      tl.to("#pixel-mark", { scale: 1.05, duration: 1.0, ease: "sine.inOut" }, 14.30);
+
+      /* 10. access Uniswap v3 pools (15.4-17.0s) — centred fade-in + LTR wipe exit.
+         NO horizontal slide (source doesn't slide; it fades in at centre and wipes). */
+      tl.set("#uniswap-text", { opacity: 0, scale: 0.96 }, 15.4);
+      tl.to("#uniswap-text", { opacity: 1, scale: 1, duration: 0.28, ease: "power3.out" }, 15.45);
+      /* Hero hold 15.73 → 15.95 */
+      tl.to("#uniswap-text", {
+        clipPath: "inset(0% 0% 0% 100%)",
+        webkitClipPath: "inset(0% 0% 0% 100%)",
+        duration: 0.95,
+        ease: "none"
+      }, 15.95);
+      /* Wipe completes at 16.9s, scene ends at 17.0 */
+
+      /* 11. earn flash (17.1-17.5s) */
+      tl.from("#s-earn .ktype", { scale: 0.9, opacity: 0, duration: 0.20, ease: "back.out(1.8)" }, 17.13);
+
+      /* 11b. and flash (17.5-18.0s) */
+      tl.from("#s-and .ktype", { scale: 0.9, opacity: 0, duration: 0.20, ease: "back.out(1.7)" }, 17.53);
+
+      /* 11c. borrow with Morpho phrase (18.0-18.6s) — regular ktype size, quick scale+fade in */
+      tl.from("#s-borrow .ktype", { scale: 0.94, opacity: 0, duration: 0.25, ease: "power3.out" }, 18.03);
+
+      /* 12. LP Manager UI (18.9-22.0s) — 3D swoop in + slow drift */
+      tl.set("#lp-card", {
+        rotationX: 40, rotationY: -50, rotationZ: 20,
+        scale: 0.6, opacity: 0,
+        transformOrigin: "50% 45%"
+      }, 18.9);
+      tl.to("#lp-card", {
+        rotationX: 14, rotationY: -18, rotationZ: 6,
+        scale: 1.08, opacity: 1,
+        duration: 0.8, ease: "power3.out"
+      }, 18.95);
+      tl.to("#lp-card", {
+        rotationX: 10, rotationY: -14, rotationZ: 4,
+        scale: 1.14,
+        duration: 2.2, ease: "sine.inOut"
+      }, 19.75);
+
+      /* 13. gensyn lockup (22.0-23.8s) */
+      tl.from("#g-mark", { scale: 0, rotation: -20, opacity: 0, duration: 0.6, ease: "back.out(1.6)" }, 22.05);
+      tl.from("#g-word", { x: -40, opacity: 0, duration: 0.7, ease: "expo.out" }, 22.25);
+
+      /* 14. oku lockup (23.8-25.4s) — full wordmark scale-in, then subtle breathing */
+      tl.from("#oku-lockup", { scale: 0.86, opacity: 0, duration: 0.65, ease: "back.out(1.6)" }, 23.85);
+      tl.to("#oku-lockup", { scale: 1.03, duration: 0.9, ease: "sine.inOut" }, 24.50);
+
+      /* 15. oku.trade typing (25.5-28.62s) */
+      for (let i = 0; i < 9; i++) {
+        tl.set(`#ot-c${i}`, { opacity: 1 }, 25.60 + i * 0.105);
+      }
+      tl.to("#ot-caret", { opacity: 0, duration: 0.3, yoyo: true, repeat: 4 }, 26.70);
+
+      /* Final fade */
+      tl.to("#final-fade", { opacity: 1, duration: 0.5, ease: "power2.in" }, 28.1);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

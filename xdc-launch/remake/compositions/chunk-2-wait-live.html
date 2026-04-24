@@ -1,0 +1,105 @@
+<template id="chunk-2-wait-live-template">
+  <div data-composition-id="chunk-2-wait-live" data-start="0" data-duration="3.9" data-width="1920" data-height="1080">
+
+    <!-- Scene 2a: "The wait is over" -->
+    <div class="phrase c2-p-wait" id="c2-p-wait">
+      <span class="c2-w-wait" id="c2-w-wait-1">The</span><span class="c2-sp">&nbsp;</span><span class="c2-w-wait" id="c2-w-wait-2">wait</span><span class="c2-sp">&nbsp;</span><span class="c2-w-wait" id="c2-w-wait-3">is</span><span class="c2-sp">&nbsp;</span><span class="c2-w-wait" id="c2-w-wait-4">over</span>
+    </div>
+
+    <!-- Scene 2b: "Morpho is live on XDC" — font-size shrunk to 150px so 21 chars fit
+         in the 1920px canvas and don't visually crowd the edges. -->
+    <div class="phrase c2-p-live" id="c2-p-live" style="font-size: 150px;">
+      <span class="c2-w-live" id="c2-w-live-1">Morpho</span><span class="c2-sp">&nbsp;</span><span class="c2-w-live" id="c2-w-live-2">is</span><span class="c2-sp">&nbsp;</span><span class="c2-w-live" id="c2-w-live-3">live</span><span class="c2-sp">&nbsp;</span><span class="c2-w-live" id="c2-w-live-4">on</span><span class="c2-sp">&nbsp;</span><span class="c2-w-live" id="c2-w-live-5">XDC</span>
+    </div>
+
+    <style>
+      [data-composition-id="chunk-2-wait-live"] {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: transparent;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+      }
+      [data-composition-id="chunk-2-wait-live"] .phrase {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 180px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        line-height: 1;
+        white-space: nowrap;
+        color: #FFFFFF;
+        clip-path: inset(0% 0% 0% 0%);
+        -webkit-clip-path: inset(0% 0% 0% 0%);
+      }
+      [data-composition-id="chunk-2-wait-live"] .c2-w-wait,
+      [data-composition-id="chunk-2-wait-live"] .c2-w-live {
+        display: inline-block;
+        opacity: 0;
+      }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script>
+      (function() {
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        const WAIT  = '[data-composition-id="chunk-2-wait-live"] .c2-w-wait';
+        const PWAIT = '[data-composition-id="chunk-2-wait-live"] #c2-p-wait';
+        const PLIVE = '[data-composition-id="chunk-2-wait-live"] #c2-p-live';
+
+        /* =========================================================
+           Phrase 2a — "The wait is over"
+             Entrance: per-word fade-in, LTR stagger, uniform + fast
+             Hero hold: ~0.6s
+             Exit: whole-phrase fade + 14px upward drift (no LTR wipe)
+           ========================================================= */
+
+        tl.to(WAIT, {
+          opacity: 1,
+          duration: 0.45,
+          ease: "power2.out",
+          stagger: 0.05
+        }, 0.15);
+        /* All bright by t = 0.75; hero held */
+
+        tl.to(PWAIT, {
+          opacity: 0,
+          y: -14,
+          duration: 0.55,
+          ease: "power2.in"
+        }, 1.55);
+        /* Phrase 2a fully cleared by t = 2.10 */
+
+        /* =========================================================
+           Phrase 2b — "Morpho is live on XDC"
+             Entrance: per-word fade-in, uniform stagger (2a has cleared by 2.10)
+             Exit: same fade + upward drift
+           ========================================================= */
+        const LIVE = '[data-composition-id="chunk-2-wait-live"] .c2-w-live';
+        tl.to(LIVE, {
+          opacity: 1,
+          duration: 0.35,
+          ease: "power2.out",
+          stagger: 0.14
+        }, 2.10);
+        /* Word 5 "XDC" bright by t = 2.10 + 0.14*4 + 0.35 = 3.01 */
+
+        /* Hero hold 3.01 → 3.40 */
+
+        tl.to(PLIVE, {
+          opacity: 0,
+          y: -14,
+          duration: 0.50,
+          ease: "power2.in"
+        }, 3.40);
+        /* Phrase 2b fully cleared by t = 3.90 (chunk end) */
+
+        window.__timelines["chunk-2-wait-live"] = tl;
+      })();
+    </script>
+  </div>
+</template>

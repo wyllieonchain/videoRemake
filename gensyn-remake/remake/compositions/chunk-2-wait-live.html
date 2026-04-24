@@ -1,0 +1,126 @@
+<template id="chunk-2-wait-live-template">
+  <div data-composition-id="chunk-2-wait-live" data-start="0" data-duration="3.9" data-width="1920" data-height="1080">
+
+    <!-- Scene 2a: "The wait is over" -->
+    <div class="phrase c2-p-wait" id="c2-p-wait">
+      <span class="c2-w-wait" id="c2-w-wait-1">The</span><span class="c2-sp">&nbsp;</span><span class="c2-w-wait" id="c2-w-wait-2">wait</span><span class="c2-sp">&nbsp;</span><span class="c2-w-wait" id="c2-w-wait-3">is</span><span class="c2-sp">&nbsp;</span><span class="c2-w-wait" id="c2-w-wait-4">over</span>
+    </div>
+
+    <!-- Scene 2b: "Gensyn is live" -->
+    <div class="phrase c2-p-live" id="c2-p-live">
+      <span class="c2-w-live" id="c2-w-live-1">Gensyn</span><span class="c2-sp">&nbsp;</span><span class="c2-w-live" id="c2-w-live-2">is</span><span class="c2-sp">&nbsp;</span><span class="c2-w-live" id="c2-w-live-3">live</span>
+    </div>
+
+    <style>
+      [data-composition-id="chunk-2-wait-live"] {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: #090909;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+      }
+      [data-composition-id="chunk-2-wait-live"] .phrase {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 180px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        line-height: 1;
+        white-space: nowrap;
+        color: #F8D4D0;
+        clip-path: inset(0% 0% 0% 0%);
+        -webkit-clip-path: inset(0% 0% 0% 0%);
+      }
+      [data-composition-id="chunk-2-wait-live"] .c2-w-wait,
+      [data-composition-id="chunk-2-wait-live"] .c2-w-live {
+        display: inline-block;
+        opacity: 0;
+      }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script>
+      (function() {
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+
+        const WAIT  = '[data-composition-id="chunk-2-wait-live"] .c2-w-wait';
+        const PWAIT = '[data-composition-id="chunk-2-wait-live"] #c2-p-wait';
+        const PLIVE = '[data-composition-id="chunk-2-wait-live"] #c2-p-live';
+
+        /* =========================================================
+           Phrase 2a — "The wait is over"
+             Entrance: per-word fade-in, LTR stagger — uniform, fast
+             Hero hold: brief
+             Exit: LTR wipe via clip-path inset on the phrase element
+
+           Source-derived timings (phrase width ≈ 1440 px centred):
+             wipe at 80% → tail 288 px visible = "ver"   @ chunk-t 1.83
+             wipe at 95% → tail  72 px visible = "r"/"er" @ chunk-t 2.00
+             wipe full at 100%                            @ chunk-t 2.10
+           ========================================================= */
+
+        tl.to(WAIT, {
+          opacity: 1,
+          duration: 0.45,
+          ease: "power2.out",
+          stagger: 0.05
+        }, 0.15);
+        /* All bright by t = 0.75 */
+
+        tl.to(PWAIT, {
+          clipPath: "inset(0% 0% 0% 100%)",
+          webkitClipPath: "inset(0% 0% 0% 100%)",
+          duration: 1.25,
+          ease: "none"
+        }, 0.85);
+        /* Wipe ends t = 2.10 — phrase 2a fully hidden */
+
+        /* =========================================================
+           Phrase 2b — "Gensyn is live"
+
+           Must solve the "liver" collision:
+             - Phrase 2a wipe keeps a right-side tail visible through t≈2.10
+             - Phrase 2b is also centred — its word "live" (last, rightmost)
+               lives at the SAME screen-x as that tail
+             - If "live" fades in while 2a's "ver" is still visible, the
+               letters overlap on screen → reads as "liver"
+
+           Fix: stagger 2b's words non-uniformly. "Gensyn" and "is" live
+           LEFT of the overlap zone, so they can fade in during 2a's wipe.
+           "live" must wait until 2a's wipe is fully complete (t ≥ 2.10)
+           before starting its fade-in.
+
+           Per-word individual tweens — not gsap stagger — because the
+           gap between "is" and "live" is longer than the gap between
+           "Gensyn" and "is".
+           ========================================================= */
+
+        const W1 = '[data-composition-id="chunk-2-wait-live"] #c2-w-live-1'; // Gensyn
+        const W2 = '[data-composition-id="chunk-2-wait-live"] #c2-w-live-2'; // is
+        const W3 = '[data-composition-id="chunk-2-wait-live"] #c2-w-live-3'; // live
+
+        tl.to(W1, { opacity: 1, duration: 0.40, ease: "power2.out" }, 1.30);
+        tl.to(W2, { opacity: 1, duration: 0.40, ease: "power2.out" }, 1.50);
+        /* "live" held until 2a's wipe has fully cleared the screen */
+        tl.to(W3, { opacity: 1, duration: 0.35, ease: "power2.out" }, 2.12);
+        /* "live" bright by t = 2.47 */
+
+        /* Hero hold 2.47 → 2.80s (brief — source transitions fast to "trade") */
+
+        /* Exit: LTR wipe on phrase 2b, must finish before chunk ends at 3.90 */
+        tl.to(PLIVE, {
+          clipPath: "inset(0% 0% 0% 100%)",
+          webkitClipPath: "inset(0% 0% 0% 100%)",
+          duration: 0.95,
+          ease: "none"
+        }, 2.80);
+        /* Ends at t = 3.75 — done with 0.15s buffer before chunk ends at 3.90 */
+
+        window.__timelines["chunk-2-wait-live"] = tl;
+      })();
+    </script>
+  </div>
+</template>
